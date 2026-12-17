@@ -2,10 +2,10 @@
 export default async function v2({ app, db, tx, auth, verified, fail }) {
   // Upgrade an existing Version 1 database in place
   const [[col]] = await db.query(`SELECT COLUMN_TYPE t FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA='foodsave' AND TABLE_NAME='donation_requests' AND COLUMN_NAME='status'`);
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='donation_requests' AND COLUMN_NAME='status'`);
   if (!col.t.includes('PICKED_UP')) {
     const [[ix]] = await db.query(`SELECT INDEX_NAME n FROM information_schema.STATISTICS
-      WHERE TABLE_SCHEMA='foodsave' AND TABLE_NAME='donation_requests' AND COLUMN_NAME='open_flag' LIMIT 1`);
+      WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='donation_requests' AND COLUMN_NAME='open_flag' LIMIT 1`);
     await db.query(`ALTER TABLE donation_requests ADD INDEX ix_request_donation (donation_id), DROP INDEX \`${ix.n}\`, DROP COLUMN open_flag`);
     await db.query(`ALTER TABLE donation_requests MODIFY status ENUM('PENDING','ACCEPTED','REJECTED','CANCELLED',
       'EXPIRED','PICKUP_SCHEDULED','PICKED_UP','DELIVERED','COMPLETED') NOT NULL DEFAULT 'PENDING'`);

@@ -9,11 +9,30 @@ import v4 from './v4.js';
 import v5 from './v5.js';
 import v6 from './v6.js';
 
-const { DB_HOST, DB_USER, DB_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+try { process.loadEnvFile('.env'); } catch { /* no .env file: use the host's settings */ }
+const { JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+const e = process.env;
 if (!JWT_SECRET) throw new Error('Set JWT_SECRET in .env');
-const db = mysql.createPool({ host: DB_HOST, user: DB_USER, password: DB_PASSWORD, database: 'foodsave', timezone: 'Z' });
+// DB_* names for local use; MYSQL* names are what Railway provides
+const db = mysql.createPool({ host: e.DB_HOST || e.MYSQLHOST || 'localhost', port: Number(e.DB_PORT || e.MYSQLPORT || 3306),
+  user: e.DB_USER || e.MYSQLUSER || 'root', password: e.DB_PASSWORD || e.MYSQLPASSWORD, database: e.DB_NAME || e.MYSQLDATABASE || 'foodsave',
+  timezone: 'Z', ...(e.DB_SSL === 'true' && { ssl: { rejectUnauthorized: true } }) });
 const app = express();
+app.set('trust proxy', 1);   // the host's proxy sits in front, so rate limits see real visitor addresses
 app.use(express.json({ limit: '50kb' }));
+
+// Browsers on the frontend's address may call this API (set CORS_ORIGIN, comma separated)
+const origins = (process.env.CORS_ORIGIN || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && origins.includes(origin)) {
+    res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', Vary: 'Origin' });
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+  }
+  next();
+});
+app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 const env_requireVerified = process.env.REQUIRE_EMAIL_VERIFICATION === 'true';
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -186,4 +205,5 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   await db.query('INSERT IGNORE INTO users(role_id,full_name,email,password_hash) VALUES (4,?,?,?)',
     ['Administrator', ADMIN_EMAIL, await bcrypt.hash(ADMIN_PASSWORD, 12)]);
 }
-app.listen(4000, () => console.log('API on http://localhost:4000'));
+const port = Number(process.env.PORT) || 4000;
+app.listen(port, () => console.log(`API listening on port ${port}`));

@@ -13,7 +13,7 @@ export default async function v6({ app, db, tx, auth, fail }) {
   const env = process.env, APP = env.APP_URL || 'http://localhost:5173';
 
   // Upgrade an existing database once
-  const [col] = await rows(`SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='foodsave' AND TABLE_NAME='food_donations' AND COLUMN_NAME='reminded'`);
+  const [col] = await rows(`SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='food_donations' AND COLUMN_NAME='reminded'`);
   if (!col.n) await db.query('ALTER TABLE food_donations ADD COLUMN reminded BOOLEAN NOT NULL DEFAULT FALSE');
   const [done] = await rows(`SELECT COUNT(*) n FROM audit_logs WHERE action='MIGRATE_V6'`);
   if (!done.n) {   // accounts that existed before verification was added count as verified

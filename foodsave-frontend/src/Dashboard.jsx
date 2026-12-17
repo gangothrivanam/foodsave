@@ -5,7 +5,7 @@ import { NavLink, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { LayoutDashboard, Utensils, PlusCircle, Inbox, ShieldCheck, Users, LogOut, Menu, Leaf, Search, Clock, MapPin, AlertTriangle, Truck, PackageCheck, Bell, Flag, User, FileDown, History } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { api, upload, postForm, getFile, values, Field, Badge, Empty, Modal, Skeleton, Guard, imgFor } from './lib';
+import { api, asset, upload, postForm, getFile, values, Field, Badge, Empty, Modal, Skeleton, Guard, imgFor } from './lib';
 
 const n = v => Number(v) || 0;
 const when = s => new Date(s).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -149,7 +149,7 @@ function Food({ items, requests, categories, donor, act, confirmThen, setNote, r
       ? <>You have not published any food yet.<Link to="/app/add" className="btn">Add donation</Link></> : 'No food is available right now. Check again soon.'}</Empty>}
     {!donor && shown.length > 0 && <DonationMap items={shown} />}
     <div className="grid">{shown.map(d => <article className="card food" key={d.id}>
-      <img className="photo" loading="lazy" src={d.image_url || `/images/${imgFor(cat(d.category_id))}.webp`} alt={d.image_url ? d.name : `${cat(d.category_id)} category`} />
+      <img className="photo" loading="lazy" src={asset(d.image_url) || `/images/${imgFor(cat(d.category_id))}.webp`} alt={d.image_url ? d.name : `${cat(d.category_id)} category`} />
       <h3>{d.name}</h3>
       <Badge status={closed(d) && !['CANCELLED', 'COMPLETED'].includes(d.status) ? 'EXPIRED' : d.status} />
       <p><b>{n(d.remaining_quantity)}{donor ? ` of ${n(d.quantity)}` : ''} {d.unit}</b> left · {cat(d.category_id)} · {d.is_vegetarian ? 'vegetarian' : 'non-vegetarian'}</p>

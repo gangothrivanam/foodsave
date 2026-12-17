@@ -4,7 +4,7 @@ import rateLimit from 'express-rate-limit';
 
 export default async function v3({ app, db, tx, auth, verified, fail }) {
   const [[has]] = await db.query(`SELECT COUNT(*) n FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA='foodsave' AND TABLE_NAME='volunteers' AND COLUMN_NAME='available'`);
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='volunteers' AND COLUMN_NAME='available'`);
   if (!has.n) await db.query('ALTER TABLE volunteers ADD COLUMN available BOOLEAN NOT NULL DEFAULT TRUE');
 
   const hmac = text => createHmac('sha256', process.env.JWT_SECRET).update(text).digest('hex');

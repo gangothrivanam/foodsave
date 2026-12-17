@@ -1,7 +1,7 @@
 // Stage 4: notifications (written by database triggers) and complaints
 export default async function v5({ app, db, auth, fail }) {
   const [[has]] = await db.query(`SELECT COUNT(*) n FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA='foodsave' AND TABLE_NAME='complaints' AND COLUMN_NAME='admin_note'`);
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='complaints' AND COLUMN_NAME='admin_note'`);
   if (!has.n) await db.query('ALTER TABLE complaints ADD COLUMN admin_note VARCHAR(500)');
 
   // Triggers cover every code path, including the expiry job. Times are stored in UTC.
